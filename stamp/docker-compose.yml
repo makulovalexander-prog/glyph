@@ -1,0 +1,21 @@
+# Local development database only — production runs on Neon.
+services:
+  db:
+    image: postgres:16-alpine
+    container_name: glyph-stamp-db
+    environment:
+      POSTGRES_USER: glyph
+      POSTGRES_PASSWORD: glyph_dev_only
+      POSTGRES_DB: glyph_stamp
+    ports:
+      - "5544:5432"
+    volumes:
+      - glyph_stamp_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U glyph -d glyph_stamp"]
+      interval: 3s
+      timeout: 3s
+      retries: 10
+
+volumes:
+  glyph_stamp_pgdata:

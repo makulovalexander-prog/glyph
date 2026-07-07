@@ -1,0 +1,219 @@
+// Glyph Stamp — data model.
+//
+// Scaling decisions baked into the schema:
+//  - Correctness is enforced by constraints, not application memory:
+//      · Stamp.tokenNonce UNIQUE          → replay protection forever, not 60s
+//      · Card @@unique(program, customer) → one card per customer per program
+//      · Voucher.code UNIQUE              → collision-safe redemption codes
+//  - Stamp is an append-only event log; Card.stampCount is a denormalized
+//    counter maintained in the same transaction. Analytics reads the log,
+//    the till reads the counter.
+//  - businessId/customerId are denormalized onto Stamp/Voucher so dashboard
+//    queries stay single-table under load.
+//  - directUrl lets `prisma migrate` bypass the pooler (Neon/PgBouncer)
+//    while the serverless app runs through it.
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
+}
+
+// ---------------------------------------------------------------------------
+// Auth.js core
+// ---------------------------------------------------------------------------
+
+model User {
+  id            String    @id @default(cuid())
+  name          String?
+  email         String?   @unique
+  emailVerified DateTime?
+  image         String?
+  createdAt     DateTime  @default(now())
+
+  accounts         Account[]
+  sessions         Session[]
+  memberships      Membership[]
+  cards            Card[]
+  stampsGiven      Stamp[]      @relation("StampedBy")
+  vouchersRedeemed Voucher[]    @relation("RedeemedBy")
+}
+
+model Account {
+  id                String  @id @default(cuid())
+  userId            String
+  type              String
+  provider          String
+  providerAccountId String
+  refresh_token     String? @db.Text
+  access_token      String? @db.Text
+  expires_at        Int?
+  token_type        String?
+  scope             String?
+  id_token          String? @db.Text
+  session_state     String?
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([provider, providerAccountId])
+}
+
+model Session {
+  id           String   @id @default(cuid())
+  sessionToken String   @unique
+  userId       String
+  expires      DateTime
+  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model VerificationToken {
+  identifier String
+  token      String   @unique
+  expires    DateTime
+
+  @@unique([identifier, token])
+}
+
+// ---------------------------------------------------------------------------
+// Domain
+// ---------------------------------------------------------------------------
+
+enum MembershipRole {
+  OWNER
+  STAFF
+}
+
+enum StampSource {
+  SCAN
+  MANUAL
+}
+
+enum VoucherStatus {
+  EARNED
+  REDEEMED
+  VOID
+}
+
+/// A local business (the café). `slug` is the public join handle printed on
+/// the counter QR. `theme` is JSONB so per-café card art can evolve without
+/// migrations — the proven Tessera pattern.
+model Business {
+  id        String   @id @default(cuid())
+  name      String
+  slug      String   @unique
+  tagline   String?
+  theme     Json?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  memberships Membership[]
+  programs    Program[]
+  stamps      Stamp[]
+  vouchers    Voucher[]
+}
+
+/// Who may stamp/redeem for a business. Customers are NOT members —
+/// merchant-ness is a membership, not a user role.
+model Membership {
+  id         String         @id @default(cuid())
+  userId     String
+  businessId String
+  role       MembershipRole @default(STAFF)
+  createdAt  DateTime       @default(now())
+
+  user     User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  business Business @relation(fields: [businessId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, businessId])
+  @@index([businessId])
+}
+
+/// A loyalty program: "collect N stamps, get X". The schema supports many per
+/// business; the MVP UI exposes one.
+model Program {
+  id              String   @id @default(cuid())
+  businessId      String
+  name            String
+  rewardText      String
+  stampsRequired  Int      @default(9)
+  dailyStampLimit Int      @default(1)
+  active          Boolean  @default(true)
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  business Business  @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  cards    Card[]
+  stamps   Stamp[]
+  vouchers Voucher[]
+
+  @@index([businessId])
+}
+
+/// A customer's stamp card for one program. stampCount resets on completion;
+/// completedCount tracks lifetime loyalty (retention metric for the café).
+model Card {
+  id             String   @id @default(cuid())
+  programId      String
+  customerId     String
+  stampCount     Int      @default(0)
+  completedCount Int      @default(0)
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  program  Program   @relation(fields: [programId], references: [id], onDelete: Cascade)
+  customer User      @relation(fields: [customerId], references: [id], onDelete: Cascade)
+  stamps   Stamp[]
+  vouchers Voucher[]
+
+  @@unique([programId, customerId])
+  @@index([customerId])
+}
+
+/// Append-only. tokenNonce UNIQUE is the replay-protection layer: a scanned
+/// QR can never be submitted twice, even by racing staff phones.
+model Stamp {
+  id          String      @id @default(cuid())
+  cardId      String
+  programId   String
+  businessId  String
+  customerId  String
+  stampedById String
+  source      StampSource @default(SCAN)
+  tokenNonce  String      @unique
+  createdAt   DateTime    @default(now())
+
+  card      Card     @relation(fields: [cardId], references: [id], onDelete: Cascade)
+  program   Program  @relation(fields: [programId], references: [id], onDelete: Cascade)
+  business  Business @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  stampedBy User     @relation("StampedBy", fields: [stampedById], references: [id])
+
+  @@index([cardId, createdAt])
+  @@index([businessId, createdAt])
+}
+
+/// Earned reward. Redemption is an atomic conditional update on status.
+model Voucher {
+  id           String        @id @default(cuid())
+  code         String        @unique
+  cardId       String
+  programId    String
+  businessId   String
+  customerId   String
+  status       VoucherStatus @default(EARNED)
+  rewardText   String
+  earnedAt     DateTime      @default(now())
+  redeemedAt   DateTime?
+  redeemedById String?
+
+  card       Card     @relation(fields: [cardId], references: [id], onDelete: Cascade)
+  program    Program  @relation(fields: [programId], references: [id], onDelete: Cascade)
+  business   Business @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  redeemedBy User?    @relation("RedeemedBy", fields: [redeemedById], references: [id])
+
+  @@index([businessId, status])
+  @@index([customerId, status])
+}

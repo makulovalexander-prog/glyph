@@ -1,0 +1,426 @@
+/* ==========================================================================
+   Glyph Stamp — global stylesheet (Slice A)
+   Vessel register only: matte, dark, quiet, hairline. The card layer
+   (object register) lives in src/components/stamp-card.css (Slice B).
+   Sections:
+     1. Tailwind
+     2. Fonts
+     3. Tokens (DESIGN-SPEC §2a vessel sheet + §6 easing)
+     4. Base + typography
+     5. Ambient background (washes + grain)
+     6. Focus visibility
+     7. Primitives (.btn .input .field .panel .badge .toast)
+     8. App header
+     9. Not-found page
+    10. Reduced-motion freeze
+   ========================================================================== */
+
+@import "tailwindcss";
+
+/* --------------------------------------------------------------------------
+   2. Fonts — self-hosted, zero runtime network (engineering floor #1).
+   Anton is single-weight and uppercase-native; it is declared across the
+   400–700 weight range so Anton roles can ask for font-weight 700 — Anton
+   itself renders when present, and non-Latin text degrades to bold Inter
+   (DESIGN-SPEC §3 fallback rule) without a separate declaration.
+   -------------------------------------------------------------------------- */
+
+@font-face {
+  font-family: "Anton";
+  src: url("/fonts/Anton-latin.woff2") format("woff2");
+  font-weight: 400 700;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Cormorant Garamond";
+  src: url("/fonts/CormorantGaramond-italic-latin.woff2") format("woff2");
+  font-weight: 400;
+  font-style: italic;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Inter";
+  src: url("/fonts/Inter-latin.woff2") format("woff2");
+  font-weight: 100 900;
+  font-style: normal;
+  font-display: swap;
+}
+
+/* --------------------------------------------------------------------------
+   3. Tokens — vessel sheet (DESIGN-SPEC §2a, verbatim) + easing (§6).
+   Card-layer tokens (--field/--ink/--stampink) are set inline per card by
+   the StampCard component; they never live here.
+   -------------------------------------------------------------------------- */
+
+:root {
+  --bg:          #0a0c10;                 /* near-black ground */
+  --bg-grad-1:   #161a2e;                 /* muted indigo wash */
+  --bg-grad-2:   #241a30;                 /* muted violet wash */
+  --bg-grad-3:   #122428;                 /* muted teal wash */
+  --surface:     #14171d;                 /* panels, sheets */
+  --surface-2:   #1b1f27;                 /* inputs, hover */
+  --border:      rgba(255, 255, 255, .07); /* hairline only — no bevels */
+  --text:        #eceef2;                 /* 16.85:1 on --bg */
+  --muted:       #9aa0ab;                 /* 6.83:1 on --surface */
+  --faint:       #868d9a;                 /* 5.38:1 on --surface */
+  --accent:      #8b8cf0;                 /* 6.62:1 on --bg */
+  --accent-dim:  #4a4b86;
+
+  /* Easing tokens (DESIGN-SPEC §6) */
+  --ease-hover:  ease-out;
+  --ease-press:  cubic-bezier(.55, 0, .85, .25);
+  --ease-settle: cubic-bezier(.22, 1.4, .36, 1);
+  --ease-roll:   cubic-bezier(.2, .7, .2, 1);
+  --ease-print:  cubic-bezier(.2, .8, .3, 1);
+
+  /* Shared font stacks */
+  --font-ui:      "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-display: "Anton", "Inter", system-ui, sans-serif;
+  --font-serif:   "Cormorant Garamond", Georgia, serif;
+  --font-mono:    ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+}
+
+/* --------------------------------------------------------------------------
+   4. Base + typography
+   -------------------------------------------------------------------------- */
+
+html {
+  background: var(--bg);
+  color-scheme: dark;
+}
+
+body {
+  min-height: 100dvh;
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font-ui);
+  font-size: 16px;
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+::selection {
+  background: var(--accent-dim);
+  color: var(--text);
+}
+
+a {
+  color: inherit;
+}
+
+/* Vessel links (chrome only — never on the card) */
+.link {
+  color: var(--accent);
+  text-decoration: none;
+}
+.link:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+/* UI label style (DESIGN-SPEC §3) — reused by .field, .badge and slices */
+.label {
+  font-family: var(--font-ui);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: .12em;
+  text-transform: uppercase;
+  color: var(--faint);
+}
+
+/* --------------------------------------------------------------------------
+   5. Ambient background — three blurred radial washes drifting very slowly,
+   plus barely-there procedural grain. Matte everything; both layers sit
+   behind all content and never intercept input.
+   -------------------------------------------------------------------------- */
+
+/* No blur() here on purpose: a viewport-sized blurred fixed layer overflows
+   GPU texture limits and can black out the whole page (observed). Radial
+   gradients are already soft — wider mid-stops carry the haze instead. */
+body::before {
+  content: "";
+  position: fixed;
+  inset: -22%;
+  z-index: -2;
+  pointer-events: none;
+  background:
+    radial-gradient(48% 44% at 18% 24%, var(--bg-grad-1) 0%, rgba(22, 26, 46, .4) 40%, transparent 76%),
+    radial-gradient(42% 40% at 82% 16%, var(--bg-grad-2) 0%, rgba(36, 26, 48, .4) 40%, transparent 76%),
+    radial-gradient(50% 46% at 58% 86%, var(--bg-grad-3) 0%, rgba(18, 36, 40, .4) 40%, transparent 76%);
+  animation: ambient-drift 32s ease-in-out infinite alternate;
+}
+
+@keyframes ambient-drift {
+  from { transform: translate3d(-1.5%, -1%, 0) scale(1); }
+  to   { transform: translate3d(1.5%, 2%, 0) scale(1.06); }
+}
+
+/* Faint procedural grain — feTurbulence tiled via data URI (no photo texture,
+   engineering floor: no runtime network; this is inline data). */
+body::after {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  opacity: .025;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23g)'/%3E%3C/svg%3E");
+  background-size: 160px 160px;
+}
+
+/* --------------------------------------------------------------------------
+   6. Focus visibility — accent ring, everywhere, always (floor #3).
+   --accent is interaction-only and vessel-only (§2d).
+   -------------------------------------------------------------------------- */
+
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+
+.btn:focus-visible,
+.input:focus-visible,
+.panel:focus-visible {
+  border-radius: inherit;
+}
+
+/* --------------------------------------------------------------------------
+   7. Primitives — enough chrome for every slice; do not invent new chrome.
+   -------------------------------------------------------------------------- */
+
+/* Buttons — verbs, Inter 600 14, sentence case */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 10px 18px;
+  border: 1px solid transparent;
+  border-radius: 10px;
+  background: none;
+  font-family: var(--font-ui);
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.2;
+  color: var(--text);
+  text-decoration: none;
+  cursor: pointer;
+  user-select: none;
+  transition:
+    background-color .15s var(--ease-hover),
+    border-color .15s var(--ease-hover),
+    color .15s var(--ease-hover),
+    transform .15s var(--ease-hover);
+}
+.btn:active {
+  transform: translateY(1px);
+}
+.btn:disabled {
+  opacity: .5;
+  cursor: default;
+  transform: none;
+}
+
+.btn-primary {
+  background: var(--accent);
+  color: #0b0c14;
+}
+.btn-primary:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--accent), white 10%);
+}
+
+.btn-ghost {
+  border-color: var(--border);
+  background: transparent;
+  color: var(--text);
+}
+.btn-ghost:hover:not(:disabled) {
+  background: var(--surface-2);
+}
+
+/* Inputs */
+.input {
+  width: 100%;
+  padding: 11px 14px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--surface-2);
+  color: var(--text);
+  font-family: var(--font-ui);
+  font-size: 15px;
+  line-height: 1.4;
+  transition: border-color .15s var(--ease-hover);
+}
+.input::placeholder {
+  color: var(--faint);
+}
+.input:hover {
+  border-color: rgba(255, 255, 255, .12);
+}
+
+/* Field = label + input stack */
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.field > label {
+  font-family: var(--font-ui);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: .12em;
+  text-transform: uppercase;
+  color: var(--faint);
+}
+
+/* Panel — the vessel surface */
+.panel {
+  padding: 24px;
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  background: var(--surface);
+  box-shadow: 0 16px 40px -20px rgba(0, 0, 0, .6);
+}
+
+/* Badge — small quiet pill */
+.badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 10px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--surface-2);
+  font-family: var(--font-ui);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: .12em;
+  text-transform: uppercase;
+  color: var(--faint);
+}
+
+/* Toast — fixed bottom, vessel surface, hairline */
+.toast {
+  position: fixed;
+  left: 50%;
+  bottom: 24px;
+  transform: translateX(-50%);
+  z-index: 50;
+  max-width: min(92vw, 440px);
+  padding: 11px 18px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--surface);
+  box-shadow: 0 12px 32px -12px rgba(0, 0, 0, .7);
+  font-family: var(--font-ui);
+  font-size: 14px;
+  color: var(--text);
+  text-align: center;
+  animation: toast-in .12s var(--ease-hover);
+}
+
+@keyframes toast-in {
+  from { opacity: 0; transform: translateX(-50%) translateY(6px); }
+  to   { opacity: 1; transform: translateX(-50%) translateY(0); }
+}
+
+/* --------------------------------------------------------------------------
+   8. App header — quiet vessel chrome, hairline bottom border
+   -------------------------------------------------------------------------- */
+
+.app-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  height: 56px;
+  padding: 0 20px;
+  border-bottom: 1px solid var(--border);
+}
+
+.wordmark {
+  font-family: var(--font-display);
+  font-weight: 700; /* renders 400 in Anton (single weight); bold Inter if absent */
+  font-size: 20px;
+  line-height: 1;
+  letter-spacing: .02em;
+  text-transform: uppercase;
+  color: var(--text);
+  text-decoration: none;
+}
+
+.app-header nav {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+}
+
+.app-header nav a,
+.app-header .nav-action {
+  padding: 0;
+  border: 0;
+  background: none;
+  font-family: var(--font-ui);
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.2;
+  color: var(--muted);
+  text-decoration: none;
+  cursor: pointer;
+  transition: color .15s var(--ease-hover);
+}
+.app-header nav a:hover,
+.app-header .nav-action:hover {
+  color: var(--text);
+}
+
+/* --------------------------------------------------------------------------
+   9. Not-found page
+   -------------------------------------------------------------------------- */
+
+.not-found {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 24px;
+  min-height: calc(100dvh - 57px);
+  padding: 48px 24px;
+  text-align: center;
+}
+
+.not-found h1 {
+  font-family: var(--font-display);
+  font-weight: 700; /* Anton renders 400; bold Inter fallback */
+  font-size: clamp(26px, 5vw, 40px);
+  line-height: 1.05;
+  text-transform: uppercase;
+  color: var(--text);
+  max-width: 18ch;
+}
+
+.not-found .roundel {
+  opacity: .9;
+}
+
+/* --------------------------------------------------------------------------
+   10. Reduced-motion freeze — layout and information read identically;
+   everything lands in its final state instantly (floor #3).
+   -------------------------------------------------------------------------- */
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: .01ms !important;
+    animation-iteration-count: 1 !important;
+    animation-delay: 0ms !important;
+    transition-duration: .01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
