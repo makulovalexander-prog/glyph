@@ -1,5 +1,3 @@
-import { randomInt } from "node:crypto";
-
 /**
  * Human-readable voucher codes. Unambiguous alphabet (no 0/O/1/I/L) so staff
  * can type them from a customer's screen if the camera is busy.
@@ -9,9 +7,11 @@ const ALPHABET = "ABCDEFGHJKMNPQRSTUVWXYZ2345679";
 const CODE_LENGTH = 8;
 
 export function generateVoucherCode(): string {
+  const bytes = new Uint32Array(CODE_LENGTH);
+  globalThis.crypto.getRandomValues(bytes);
   let code = "";
   for (let i = 0; i < CODE_LENGTH; i++) {
-    code += ALPHABET[randomInt(ALPHABET.length)];
+    code += ALPHABET[bytes[i]! % ALPHABET.length];
   }
   return code;
 }

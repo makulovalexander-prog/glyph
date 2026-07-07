@@ -17,8 +17,12 @@ export async function loginWithEmail(formData: FormData): Promise<void> {
   }
   const email = parsed.data;
 
+  // Per-email limit stops targeted mailbox bombing; the coarse global limit
+  // stops one client spraying the whole address space (each distinct email
+  // is a fresh per-email bucket, so alone it never trips).
   const limited = rateLimit(`login:${email}`, 3, 10 * 60 * 1000);
-  if (!limited.ok) {
+  const globalLimited = rateLimit("login:__global__", 30, 10 * 60 * 1000);
+  if (!limited.ok || !globalLimited.ok) {
     redirect("/login?error=too-many-requests");
   }
 

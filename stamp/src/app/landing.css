@@ -1,0 +1,322 @@
+/* ==========================================================================
+   Glyph Stamp — landing + auth pages (Slice C). DESIGN-SPEC §7c, §8.
+   Vessel register throughout: matte, dark, quiet, hairline. The only
+   object-register elements are the demo StampCards (their styles live in
+   stamp-card.css, Slice B). No foil anywhere in this file (§12.1).
+   Sections:
+     1. Hero
+     2. Shared section chrome
+     3. How it works
+     4. Pick your ink
+     5. Proof strip
+     6. Pricing placeholder
+     7. Footer
+     8. Auth pages (/login, /check-email — §7c)
+   ========================================================================== */
+
+/* --------------------------------------------------------------------------
+   1. Hero (§8.2) — two columns, stacks card-first on mobile.
+   -------------------------------------------------------------------------- */
+
+.landing-hero {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(300px, 420px);
+  gap: clamp(32px, 6vw, 72px);
+  align-items: center;
+  max-width: 1080px;
+  margin: 0 auto;
+  padding: clamp(40px, 8vh, 88px) 24px 40px;
+}
+
+.landing-eyebrow {
+  margin: 0 0 14px;
+}
+
+.landing-h1 {
+  font-family: var(--font-display);
+  font-weight: 700; /* Anton renders 400 (single weight); bold Inter if absent */
+  font-size: clamp(44px, 8vw, 72px);
+  line-height: 1;
+  text-transform: uppercase;
+  color: var(--text);
+  margin: 0 0 18px;
+  max-width: 12ch;
+}
+
+.landing-sub {
+  font-size: 17px;
+  line-height: 1.55;
+  color: var(--muted);
+  max-width: 46ch;
+  margin: 0 0 28px;
+}
+
+.landing-cta-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+/* Demo card column — the fluoro Café Kranz card at a slight angle */
+.landing-demo-col {
+  min-width: 0;
+}
+.landing-demo {
+  display: flex;
+  justify-content: center;
+  padding: 12px 8px 76px; /* room below the card for its looping toast */
+}
+.landing-demo-card {
+  /* hand-placed angle — static transform, never animated */
+  transform: rotate(-2.4deg);
+}
+
+@media (max-width: 860px) {
+  .landing-hero {
+    grid-template-columns: 1fr;
+    gap: 12px;
+    padding-top: 28px;
+  }
+  /* stacks on mobile card-first (§8.2) */
+  .landing-demo-col {
+    order: -1;
+  }
+  .landing-demo {
+    padding-bottom: 64px;
+  }
+}
+
+/* --------------------------------------------------------------------------
+   2. Shared section chrome
+   -------------------------------------------------------------------------- */
+
+.landing-section {
+  max-width: 1080px;
+  margin: 0 auto;
+  padding: 40px 24px;
+}
+
+.landing-heading {
+  font-family: var(--font-display);
+  font-weight: 700; /* Anton renders 400; bold Inter fallback */
+  font-size: 24px;
+  line-height: 1.1;
+  letter-spacing: 0.01em;
+  text-transform: uppercase;
+  color: var(--text);
+  margin: 0 0 18px;
+}
+
+/* --------------------------------------------------------------------------
+   3. How it works (§8.3) — three vessel panels.
+   -------------------------------------------------------------------------- */
+
+.landing-how {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.landing-how-panel .label {
+  display: block;
+  margin: 0 0 10px;
+}
+
+.landing-how-panel p:last-child {
+  margin: 0;
+  font-size: 15.5px;
+  line-height: 1.5;
+  color: var(--text);
+}
+
+@media (max-width: 760px) {
+  .landing-how {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* --------------------------------------------------------------------------
+   4. Pick your ink (§8.4) — the six duos as tile-grade cards in a row.
+   -------------------------------------------------------------------------- */
+
+.landing-ink-line {
+  font-size: 15px;
+  line-height: 1.5;
+  color: var(--muted);
+  margin: -6px 0 20px;
+}
+
+.landing-inks {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 14px;
+}
+
+/* className lands on .sc-root (inline-block by default) — fill the cell */
+.landing-ink-tile {
+  display: block;
+  width: 100%;
+}
+
+@media (max-width: 960px) {
+  .landing-inks {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+@media (max-width: 560px) {
+  .landing-inks {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+/* --------------------------------------------------------------------------
+   5. Proof strip (§8.5) — one faint line.
+   -------------------------------------------------------------------------- */
+
+.landing-proof {
+  max-width: 1080px;
+  margin: 0 auto;
+  padding: 34px 24px;
+  text-align: center;
+  font-size: 14px;
+  letter-spacing: 0.02em;
+  color: var(--faint);
+}
+
+/* --------------------------------------------------------------------------
+   6. Pricing placeholder (§8.6) — one quiet panel.
+   -------------------------------------------------------------------------- */
+
+.landing-pricing-panel {
+  max-width: 520px;
+  margin: 0 auto;
+  padding: 36px 28px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  text-align: center;
+}
+
+.landing-pricing-title {
+  font-size: 20px;
+  font-weight: 600;
+  line-height: 1.3;
+  color: var(--text);
+  margin: 0;
+}
+
+.landing-pricing-sub {
+  font-size: 15px;
+  line-height: 1.5;
+  color: var(--muted);
+  margin: 0 0 10px;
+}
+
+/* --------------------------------------------------------------------------
+   7. Footer (§8.7) — wordmark, pressed-G roundel, contact, imprint.
+   -------------------------------------------------------------------------- */
+
+.landing-footer {
+  border-top: 1px solid var(--border);
+  margin-top: 48px;
+}
+
+.landing-footer-inner {
+  max-width: 1080px;
+  margin: 0 auto;
+  padding: 32px 24px 44px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+  flex-wrap: wrap;
+}
+
+.landing-footer-brand {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.landing-roundel {
+  display: block;
+  opacity: 0.9;
+}
+
+.landing-footer-meta {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  flex-wrap: wrap;
+  font-size: 13.5px;
+  color: var(--faint);
+}
+
+/* --------------------------------------------------------------------------
+   8. Auth pages (§7c) — /login and /check-email. One centered panel.
+   -------------------------------------------------------------------------- */
+
+.auth-main {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: calc(100dvh - 57px); /* header is 56px + 1px hairline */
+  padding: 40px 24px 64px;
+}
+
+.auth-panel {
+  width: 100%;
+  max-width: 400px;
+}
+
+.auth-title {
+  font-family: var(--font-ui);
+  font-size: 20px;
+  font-weight: 600;
+  line-height: 1.3;
+  color: var(--text);
+  margin: 0 0 6px;
+}
+
+.auth-sub {
+  font-size: 15px;
+  line-height: 1.5;
+  color: var(--muted);
+  margin: 0 0 22px;
+}
+
+/* quiet inline error — no alarm, no red glow; a plain line on a hairline */
+.auth-error {
+  margin: 0 0 18px;
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--surface-2);
+  font-size: 14px;
+  line-height: 1.45;
+  color: var(--text);
+}
+
+.auth-form {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.auth-form .btn {
+  width: 100%;
+}
+
+.auth-note {
+  font-size: 13.5px;
+  line-height: 1.5;
+  color: var(--faint);
+  margin: 4px 0 0;
+}
+
+.auth-back {
+  display: inline-block;
+  margin-top: 18px;
+  font-size: 14px;
+}

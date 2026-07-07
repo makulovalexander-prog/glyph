@@ -30,8 +30,15 @@ export function rateLimit(
   const now = Date.now();
   let bucket = buckets.get(key);
   if (!bucket) {
-    // Crude memory bound: reset everything rather than grow unbounded.
-    if (buckets.size >= MAX_BUCKETS) buckets.clear();
+    // Memory bound: evict the oldest tenth. Clearing everything would let
+    // an attacker flush every live limit by spraying fresh keys.
+    if (buckets.size >= MAX_BUCKETS) {
+      let toDrop = Math.ceil(MAX_BUCKETS / 10);
+      for (const k of buckets.keys()) {
+        if (toDrop-- <= 0) break;
+        buckets.delete(k);
+      }
+    }
     bucket = { timestamps: [] };
     buckets.set(key, bucket);
   }

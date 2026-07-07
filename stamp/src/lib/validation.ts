@@ -1,4 +1,19 @@
 import { z } from "zod";
+import {
+  CARD_PRESET_IDS,
+  GLYPH_IDS,
+  type CardPreset,
+  type GlyphId,
+} from "@/lib/card-theme";
+
+/** Business.theme is enum-only by design (DESIGN-SPEC §4d): merchants pick a
+ * preset and a glyph, never raw values — no unbounded JSON in the column. */
+export const themeSchema = z
+  .object({
+    preset: z.enum(CARD_PRESET_IDS as [CardPreset, ...CardPreset[]]),
+    glyph: z.enum(GLYPH_IDS as [GlyphId, ...GlyphId[]]),
+  })
+  .strict();
 
 export const slugSchema = z
   .string()
@@ -20,7 +35,7 @@ export const updateBusinessSchema = z
   .object({
     name: z.string().trim().min(2).max(60),
     tagline: z.string().trim().max(80).nullable(),
-    theme: z.record(z.unknown()),
+    theme: themeSchema,
   })
   .partial();
 
