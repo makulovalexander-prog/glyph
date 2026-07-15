@@ -11,3 +11,10 @@
 # local tooling (code-graph index, MCP config)
 .codegraph/
 .mcp.json
+
+# wrangler files
+.wrangler
+.dev.vars*
+!.dev.vars.example
+.env*
+!.env.example
